@@ -25,9 +25,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
+#include <vector>
 
 #include "cosy.h"
 #include "machine.h"
@@ -202,6 +204,10 @@ void Disk::simh_to_memory(unsigned zone, unsigned sector, unsigned addr, unsigne
     } else if (nread != (int)nbytes) {
         throw std::runtime_error("Disk read error");
     }
+
+    // Drop the tag bits.
+    std::transform(destination, destination + nwords, destination,
+                   [](Word word) { return word & BITS48; });
 }
 
 //
@@ -214,9 +220,17 @@ void Disk::memory_to_simh(unsigned zone, unsigned sector, unsigned addr, unsigne
 
     unsigned req_zone = zone;
     zone += DISK_ZONE_OFFSET;
-    if (zone >= num_zones)
-        throw std::runtime_error(
-            zone_bounds_message("disk", req_zone, num_zones - DISK_ZONE_OFFSET, path));
+    if (zone >= num_zones) {
+        if (req_zone > MAX_ZONE)
+            throw std::runtime_error(
+                zone_bounds_message("disk", req_zone, num_zones - DISK_ZONE_OFFSET, path));
+
+        // Extend the image, like Dispak does.
+        off_t new_size = (off_t)(zone + 1) * DISK_ZONE_NWORDS * sizeof(Word) + file_offset;
+        if (ftruncate(file_descriptor, new_size) < 0)
+            throw std::runtime_error("Cannot extend " + path);
+        num_zones = zone + 1;
+    }
 
     unsigned offset_nwords = (DISK_ZONE_NWORDS * zone) + // start of the zone record
                              8 +                         // skip OS info
@@ -226,9 +240,14 @@ void Disk::memory_to_simh(unsigned zone, unsigned sector, unsigned addr, unsigne
     if (lseek(file_descriptor, offset_bytes, SEEK_SET) < 0)
         throw std::runtime_error("Disk seek error");
 
-    Word *source   = memory.get_ptr(addr);
+    // Tag every word with instruction parity, which SIMH accepts both
+    // as instruction and as operand.
+    const Word *source = memory.get_ptr(addr);
+    std::vector<Word> buf(nwords);
+    std::transform(source, source + nwords, buf.begin(),
+                   [](Word word) { return (word & BITS48) | PARITY_INSN; });
     ssize_t nbytes = nwords * sizeof(Word);
-    if (write(file_descriptor, source, nbytes) != nbytes)
+    if (write(file_descriptor, buf.data(), nbytes) != nbytes)
         throw std::runtime_error("Disk write error");
 }
 

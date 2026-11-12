@@ -104,6 +104,13 @@ void Processor::extracode(unsigned opcode)
         e72();
         break;
 
+    case 062: // OS Dubna specific.
+        if (core.M[016] == 0) {
+            // Unconditional termination.
+            throw Exception("");
+        }
+        throw Exception("Unimplemented extracode *62 " + to_octal(core.M[016]));
+
     case 073: // Unknown, for ITM/ASS.
         break;
 
@@ -143,6 +150,13 @@ void Processor::e70()
         //
         if (info.disk.seek) {
             // Speculative operation: tape seek.
+            return;
+        }
+        if (info.drum.sect_io) {
+            // Sector i/o: paragraph of the page with the same quarter of the zone.
+            // The loader reads its second part this way when moved to disk by LDSHIFT.
+            unsigned para = info.drum.paragraph;
+            machine.disk_io(op, info.disk.unit - 030, info.disk.zone, para, addr + (para << 8), 256);
             return;
         }
         machine.disk_io(op, info.disk.unit - 030, info.disk.zone, 0, addr, 1024);

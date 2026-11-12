@@ -54,6 +54,9 @@ static const unsigned DISK_ZONE_NWORDS = 8 + 1024;
 //
 static const unsigned DISK_ZONE_OFFSET = 4;
 
+// Highest zone a writable disk image can grow to.
+static const unsigned MAX_ZONE = 07777;
+
 //
 // Total 32 disks on units 030-067.
 // Total 32 drums on units 0-027, 070-077.
@@ -163,6 +166,9 @@ Word besm6_floor(Word input);
 #define BITS41 0'0037'7777'7777'7777LL // биты 41..1 - мантисса и знак
 #define BITS42 0'0077'7777'7777'7777LL // биты 42..1 - мантисса и оба знака
 #define BITS48 0'7777'7777'7777'7777LL // биты 48..1
+
+// Tag of an instruction word in SIMH images, bits 50..49.
+#define PARITY_INSN (1ULL << 48)
 
 //
 // Bits of ALU mode.

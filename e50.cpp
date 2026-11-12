@@ -489,6 +489,10 @@ void Processor::e50()
     case 0103:
         // TODO: Intercept авост, for Forex.
         break;
+    case 0113:
+        // Zone offset of the tape: always zero here.
+        core.ACC = 0;
+        break;
     case 0202:
         // Convert tape number from internal format into 2-10 format.
         break;

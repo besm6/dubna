@@ -112,7 +112,7 @@ bool besm6_opcode(const char *opname, unsigned &opcode)
 static const char *skip_spaces(const char *p)
 {
     for (;;) {
-        if (*p == (char)0xEF && p[1] == (char)0xBB && p[2] == (char)0xBF) {
+        if (*p == '\xEF' && p[1] == '\xBB' && p[2] == '\xBF') {
             // Skip zero width no-break space.
             p += 3;
             continue;

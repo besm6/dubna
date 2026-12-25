@@ -609,6 +609,10 @@ void Processor::e64_print_dubna(unsigned start_addr, unsigned end_addr)
         // Emit previous line.
         e64_emit_line();
     }
+    if (ch > 1 && e64_skip_lines > 0) {
+        // First byte is the number of lines to advance.
+        e64_skip_lines = ch;
+    }
     for (;;) {
         if (end_addr && bp.word_addr == end_addr + 1) {
             // No data to print.
